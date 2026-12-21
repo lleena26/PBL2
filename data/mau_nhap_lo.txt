@@ -1,0 +1,6 @@
+# FILE NHAP LO HANG LOAT - moi dong la 1 lo, 6 truong cach nhau bang dau phay:
+#   MaLo, MaThuoc, SoLuong(vien), NgaySanXuat(dd/mm/yyyy), HanSuDung(dd/mm/yyyy), GiaNhap(dong/vien)
+# Dong trong hoac bat dau bang # se duoc bo qua. Ma lo khong duoc trung voi lo da co.
+# Vi du (xoa dau # o dau dong de dung):
+LO101, TH01, 500, 29/08/2026, 29/08/2028, 1200
+LO102, TH07, 300, 29/08/2026, 29/08/2028, 1200

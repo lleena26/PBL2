@@ -1,0 +1,38 @@
+# ==============================================================================
+# File: thuoc.txt
+# Danh mục các loại thuốc trong nhà thuốc PBL Pharmacity
+# Định dạng: MaThuoc, TenThuoc, NhomPhanLoai, DonViLon, DonViNho, TyLeQuyDoi, GiaBanLe
+# ==============================================================================
+TH01, Paracetamol 500mg, ThuocGiamDau, Hop, Vien, 20, 2000
+TH02, Amoxicillin 500mg, ThuocKhangSinh, Vi, Vien, 10, 5000
+TH03, Panadol Extra, ThuocGiamDau, Hop, Vien, 20, 3000
+TH04, Berberin 100mg, ThuocTieuHoa, Lo, Vien, 100, 500
+TH05, Decolgen Forte, ThuocCamCum, Vi, Vien, 4, 4000
+TH06, Efferalgan 500mg, ThuocGiamDau, Hop, Vien, 16, 4500
+TH07, Penicillin 1M, ThuocKhangSinh, Hop, Vien, 100, 3200
+TH08, Augmentin 625mg, ThuocKhangSinh, Hop, Vien, 14, 18000
+TH09, Cefixim 200mg, ThuocKhangSinh, Hop, Vien, 10, 12000
+TH10, Smecta 3g, ThuocTieuHoa, Hop, Goi, 30, 5000
+TH11, Enterogermina 2B, ThuocTieuHoa, Hop, Ong, 20, 9500
+TH12, Oresol 245, ThuocTieuHoa, Hop, Goi, 20, 3000
+TH13, Tiffy Dey, ThuocCamCum, Vi, Vien, 4, 3500
+TH14, Eugica Xanh, ThuocCamCum, Hop, Vien, 100, 1500
+TH15, Loratadin 10mg, ThuocDiUng, Hop, Vien, 20, 2500
+TH16, Cetirizin 10mg, ThuocDiUng, Hop, Vien, 10, 3000
+TH17, Telfast HD 180mg, ThuocDiUng, Hop, Vien, 10, 11000
+TH18, Acetylcystein 200mg, ThuocHoHap, Hop, Goi, 30, 2800
+TH19, Bromhexin 8mg, ThuocHoHap, Hop, Vien, 30, 1200
+TH20, Siro Prospan 100ml, ThuocHoHap, Hop, Chai, 1, 85000
+TH21, Amlodipin 5mg, ThuocTimMach, Hop, Vien, 30, 2200
+TH22, Losartan 50mg, ThuocTimMach, Hop, Vien, 30, 4000
+TH23, Aspirin 81mg, ThuocTimMach, Hop, Vien, 28, 1000
+TH24, Omeprazol 20mg, ThuocDaDay, Hop, Vien, 30, 1800
+TH25, Nexium 40mg, ThuocDaDay, Hop, Vien, 14, 25000
+TH26, Gaviscon Dual Action, ThuocDaDay, Hop, Goi, 24, 7500
+TH27, Vitamin C 500mg, VitaminKhoangChat, Hop, Vien, 100, 1200
+TH28, Berocca Mango, VitaminKhoangChat, Tuyp, Vien, 10, 8500
+TH29, Calci D3 Hasan, VitaminKhoangChat, Hop, Vien, 60, 2800
+TH30, ZinC 15mg Boston, VitaminKhoangChat, Hop, Vien, 30, 3200
+TH31, Kem Bepanthen Balm 30g, ThuocDaLieu, Hop, Tuyp, 1, 65000
+TH32, Povidine 10% 20ml, ThuocDaLieu, Chai, Chai, 1, 8000
+TH33, Nuoc Muoi Sinh Ly 500ml, ThuocDaLieu, Chai, Chai, 1, 7000
