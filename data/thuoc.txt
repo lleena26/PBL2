@@ -5,7 +5,7 @@
 # ==============================================================================
 TH01, Paracetamol 500mg, ThuocGiamDau, Hop, Vien, 20, 2000
 TH02, Amoxicillin 500mg, ThuocKhangSinh, Vi, Vien, 10, 5000
-TH03, Panadol Extra, ThuocGiamDau, Hop, Vien, 20, 3000
+TH03, Panadol Extra, ThuocGiamDau, Hop, Vien, 20, 3500
 TH04, Berberin 100mg, ThuocTieuHoa, Lo, Vien, 100, 500
 TH05, Decolgen Forte, ThuocCamCum, Vi, Vien, 4, 4000
 TH06, Efferalgan 500mg, ThuocGiamDau, Hop, Vien, 16, 4500

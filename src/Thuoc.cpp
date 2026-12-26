@@ -136,3 +136,7 @@ LoThuoc* Thuoc::layDanhSachLo(int& soLuong) const {
     soLuong = danhSachLo.layDanhSachLo(mang);
     return mang;
 }
+
+void Thuoc::datGiaBanLe(double gia) {
+    giaBanLe = gia;
+}

@@ -1,0 +1,29 @@
+# PBL2 – Quản lý nhà thuốc
+
+Ứng dụng C++17 quản lý danh mục, lô thuốc, hạn dùng, giá bán và giao dịch. Mở Terminal tại thư mục chứa README này. Các lệnh dưới đây dùng zsh trên macOS.
+
+## Chạy giao diện Raylib
+
+Cần Clang và Homebrew. Nếu chưa có Clang, chạy `xcode-select --install`. Cài Raylib một lần bằng `brew install raylib`.
+
+```bash
+mkdir -p build
+clang++ -std=c++17 -Isrc -Ictdl -I"$(brew --prefix)/include" src/*.cpp ctdl/*.cpp -L"$(brew --prefix)/lib" -lraylib -o build/nha_thuoc_gui && ./build/nha_thuoc_gui
+```
+
+Lần sau chạy `./build/nha_thuoc_gui`. Giữ hai tệp font ở thư mục gốc để hiển thị tiếng Việt. Ứng dụng đọc và ghi trực tiếp trong `data/`. Hãy sao lưu thư mục này trước khi thử bán hàng hoặc đổi giá.
+
+## Chạy bản Console
+
+Bản Console có hàm main riêng và đọc tên tệp tương đối từ thư mục hiện hành. Lệnh sau chạy trong `data/` để nạp danh mục và lô thuốc.
+
+```bash
+mkdir -p build
+clang++ -std=c++17 -Isrc -Ictdl main.cpp src/{GiaoDich,LoThuoc,NgayThang,QuanLyNhaThuoc,Thuoc}.cpp ctdl/*.cpp -o build/console && (cd data && ../build/console)
+```
+
+## Tài liệu và thực nghiệm
+
+- `BaoCao/` chứa báo cáo Word và PDF.
+- `src/` chứa các lớp nghiệp vụ và giao diện. `ctdl/` chứa các cấu trúc dữ liệu tự cài đặt.
+- `ThucNghiem_PBL2/tra_cuu.cpp` có lệnh biên dịch ở đầu tệp. `ketqua.csv` lưu kết quả đo gốc.

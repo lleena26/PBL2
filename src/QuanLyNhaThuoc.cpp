@@ -85,6 +85,7 @@ QuanLyNhaThuoc::QuanLyNhaThuoc() {
     soPhienBan = 1;
     soGiaoDichDaGhi = 0;
     maHoaDonKeTiepSo = 1;
+    soBanGhiGiaDaGhi = 0;
 
     // Mặc định lấy ngày hệ thống (giao diện có thể đặt lại bằng datNgayHienTai)
     time_t t = time(NULL);
@@ -109,6 +110,7 @@ void QuanLyNhaThuoc::ghiNhanDongLoLoi(const string& dong) {
 
 // Đọc danh mục thuốc từ file text
 bool QuanLyNhaThuoc::docDanhMucThuocTuFile(const string& tenFile) {
+    duongDanThuoc = tenFile;
     ifstream inFile(tenFile.c_str());
     if (!inFile.is_open()) {
         cout << "[Lỗi] Không thể mở file: " << tenFile << endl;
@@ -397,6 +399,26 @@ KetQuaThanhToan QuanLyNhaThuoc::thanhToanDonHang(const DynamicArray<DongDonHang>
     if (don.size() == 0) {
         kq.loi = "Đơn hàng trống.";
         return kq;
+    }
+
+    // BƯỚC 0: giá có đổi kể từ lúc món được thêm vào giỏ không? Nếu có thì từ chối để thu ngân xác nhận giá mới
+    {
+        string dsDoi;
+        for (int i = 0; i < don.size(); ++i) {
+            const DongDonHang& d = don[i];
+            const Thuoc* th = danhMucThuoc.search(d.maThuoc);
+            if (th == NULL || d.donGiaKhiThem <= 0) continue;
+            long long giaNay = (long long)(th->getGiaBanLe() + 0.5) * (d.laDonViLon ? th->getTyLeQuyDoi() : 1);
+            if (giaNay != d.donGiaKhiThem) {
+                if (!dsDoi.empty()) dsDoi += "; ";
+                dsDoi += th->getTenThuoc() + " (" + to_string(d.donGiaKhiThem) + " -> " + to_string(giaNay) + " đ)";
+            }
+        }
+        if (!dsDoi.empty()) {
+            kq.giaDaDoi = true;
+            kq.loi = "Giá đã thay đổi từ lúc thêm vào giỏ: " + dsDoi + ". Giỏ đã cập nhật theo giá mới, hãy kiểm tra rồi thanh toán lại.";
+            return kq;
+        }
     }
 
     // BƯỚC 1: kiểm tra TOÀN BỘ đơn trước khi động vào kho (gộp số lượng của cùng một thuốc, cả viên lẫn hộp)
@@ -700,6 +722,7 @@ bool QuanLyNhaThuoc::luuTatCa() {
     bool ok = true;
     if (!duongDanLo.empty()) ok = luuLoThuocRaFile(duongDanLo) && ok;
     ok = ghiGiaoDichChuaLuu() && ok;
+    ok = ghiLichSuGiaChuaLuu() && ok;
     return ok;
 }
 
@@ -729,5 +752,201 @@ bool QuanLyNhaThuoc::themThuocMoiVaGhiFile(const Thuoc& thuocMoi, const string& 
 
     // Vào bảng băm + cây phân loại + các chỉ mục phụ
     themThuocMoiVaoDanhMuc(thuocMoi, tenNhom);
+    return true;
+}
+
+// ==========================================
+// Đổi giá bán lẻ + lịch sử giá
+// ==========================================
+
+// Sửa ĐÚNG trường giá (trường thứ 7) của dòng thuốc trong file; giữ nguyên chú thích, thứ tự và các dòng khác.
+// Ghi ra file tạm rồi đổi tên, nên lỗi giữa chừng không làm hỏng file cũ.
+static bool suaGiaTrongFileThuoc(const string& tenFile, const string& maThuoc, long long giaMoi, string& loi) {
+    ifstream in(tenFile.c_str(), ios::binary);
+    if (!in.is_open()) { loi = "Không mở được " + tenFile + " để sửa giá."; return false; }
+
+    DynamicArray<string> dong;
+    string line;
+    bool daSua = false;
+    while (getline(in, line)) {
+        string cr;
+        if (!line.empty() && line[line.size() - 1] == '\r') { cr = "\r"; line.erase(line.size() - 1); }
+        string t = trimString(line);
+        if (!daSua && !t.empty() && t[0] != '#') {
+            size_t p = line.find(',');
+            if (trimString(line.substr(0, p)) == maThuoc) {
+                size_t pos = 0;
+                int dem = 0;
+                for (size_t i = 0; i < line.size(); ++i) {
+                    if (line[i] == ',' && ++dem == 6) { pos = i; break; }
+                }
+                if (dem == 6) {
+                    string phanSau = line.substr(pos + 1);
+                    size_t k = phanSau.find_first_not_of(" \t");
+                    string dau = (k == string::npos) ? phanSau : phanSau.substr(0, k);
+                    size_t cuoi = phanSau.find(',');
+                    string duoi = (cuoi == string::npos) ? "" : phanSau.substr(cuoi);
+                    line = line.substr(0, pos + 1) + dau + to_string(giaMoi) + duoi;
+                    daSua = true;
+                }
+            }
+        }
+        dong.push(line + cr);
+    }
+    in.close();
+    if (!daSua) { loi = "Không tìm thấy dòng của thuốc " + maThuoc + " trong " + tenFile + "."; return false; }
+
+    string tenTam = tenFile + ".tmp";
+    bool ghiOk = false;
+    {
+        ofstream out(tenTam.c_str(), ios::binary);
+        if (!out.is_open()) { loi = "Không tạo được file tạm để sửa giá."; return false; }
+        for (int i = 0; i < dong.size(); ++i) out << dong[i] << "\n";
+        out.flush();
+        ghiOk = out.good();
+    }
+    if (!ghiOk) { ::remove(tenTam.c_str()); loi = "Ghi file giá lỗi, giá cũ được giữ nguyên."; return false; }
+    if (::rename(tenTam.c_str(), tenFile.c_str()) != 0) {
+        ::remove(tenFile.c_str());
+        if (::rename(tenTam.c_str(), tenFile.c_str()) != 0) { loi = "Không thay được file thuốc, giá cũ được giữ nguyên."; return false; }
+    }
+    return true;
+}
+
+bool QuanLyNhaThuoc::giaVonLoXuatTruoc(const Thuoc* th, double& giaVon) const {
+    bool thay = false;
+    auto f = [&](const LoThuoc& lo) {
+        if (!thay && lo.trangThaiHan(homNay, soNgayCanhBaoHan) != HAN_HET_HAN) {
+            giaVon = lo.getGiaNhap();
+            thay = true;
+        }
+    };
+    th->duyetLo(f);          // duyệt in-order BST_FEFO: lô còn hạn đầu tiên chính là lô xuất trước
+    return thay;
+}
+
+KetQuaDoiGia QuanLyNhaThuoc::kiemTraDoiGia(const string& maThuoc, long long giaMoi, const string& lyDo) const {
+    KetQuaDoiGia r;
+    const Thuoc* th = danhMucThuoc.search(maThuoc);
+    if (th == NULL) { r.loi = "Không tìm thấy thuốc " + maThuoc + "."; return r; }
+    long long giaCu = (long long)(th->getGiaBanLe() + 0.5);
+    if (giaMoi < 1 || giaMoi > 100000000LL) { r.loi = "Giá bán lẻ mới phải là số nguyên từ 1 đến 100,000,000 đ."; return r; }
+    if (giaMoi == giaCu) { r.loi = "Giá mới trùng với giá hiện tại."; return r; }
+    string ly = trimString(lyDo);
+    if (ly.empty()) { r.loi = "Thiếu lý do đổi giá."; return r; }
+    if (ly.size() > 100) { r.loi = "Lý do quá dài (tối đa 100 ký tự)."; return r; }
+    if (ly.find(',') != string::npos || ly.find('\n') != string::npos || ly.find('\r') != string::npos) {
+        r.loi = "Lý do không được chứa dấu phẩy hoặc xuống dòng (file lịch sử dùng dấu phẩy ngăn cột).";
+        return r;
+    }
+
+    double von = 0.0;
+    if (giaVonLoXuatTruoc(th, von) && (double)giaMoi <= von) {
+        r.canhBao.push("Giá mới " + to_string(giaMoi) + " đ <= giá vốn lô sẽ xuất trước (" + to_string((long long)(von + 0.5)) + " đ/" + th->getDonViNho() + "): bán sẽ không có lãi");
+    }
+    long long chenh = giaMoi > giaCu ? giaMoi - giaCu : giaCu - giaMoi;
+    if (chenh * 100 > giaCu * 30) {
+        r.canhBao.push("Giá thay đổi hơn 30% so với giá cũ (" + to_string(giaCu) + " -> " + to_string(giaMoi) + " đ), kiểm tra lại số 0");
+    }
+    r.thanhCong = true;
+    return r;
+}
+
+KetQuaDoiGia QuanLyNhaThuoc::capNhatGiaBanLe(const string& maThuoc, long long giaMoi, const string& lyDo) {
+    KetQuaDoiGia r = kiemTraDoiGia(maThuoc, giaMoi, lyDo);
+    if (!r.thanhCong) return r;
+    r.thanhCong = false;
+    if (!choPhepGhiFile() || duongDanThuoc.empty()) {
+        r.loi = "Dữ liệu chưa nạp đủ nên không thể đổi giá (tránh mất dữ liệu).";
+        return r;
+    }
+    Thuoc* th = danhMucThuoc.search(maThuoc);
+    long long giaCu = (long long)(th->getGiaBanLe() + 0.5);
+
+    // 1. Ghi file TRƯỚC: lỗi thì bộ nhớ không bị thay đổi
+    string loiFile;
+    if (!suaGiaTrongFileThuoc(duongDanThuoc, maThuoc, giaMoi, loiFile)) {
+        r.loi = loiFile;
+        return r;
+    }
+
+    // 2. Đổi trong bảng băm
+    th->datGiaBanLe((double)giaMoi);
+
+    // 3. Lịch sử giá (chỉ thêm, không sửa/xóa)
+    BanGhiGia bg;
+    bg.maThuoc = maThuoc;
+    bg.giaCu = giaCu;
+    bg.giaMoi = giaMoi;
+    bg.ngay = homNay;
+    bg.lyDo = trimString(lyDo);
+    lichSuGia.push(bg);
+    if (!ghiLichSuGiaChuaLuu()) {
+        r.canhBao.push("Đã đổi giá nhưng chưa ghi được lichsugia.txt (sẽ ghi lại ở lần lưu sau)");
+    }
+
+    soPhienBan++;       // giao diện tự cập nhật bảng thuốc, trang bán hàng, biên lãi
+    r.thanhCong = true;
+    return r;
+}
+
+void QuanLyNhaThuoc::layLichSuGia(const string& maThuoc, int toiDa, DynamicArray<BanGhiGia>& ketQua) const {
+    ketQua.clear();
+    for (int i = lichSuGia.size() - 1; i >= 0 && ketQua.size() < toiDa; --i) {
+        if (lichSuGia[i].maThuoc == maThuoc) ketQua.push(lichSuGia[i]);
+    }
+}
+
+// Đọc lịch sử: maThuoc, giaCu, giaMoi, dd/mm/yyyy, lyDo (lý do là phần còn lại của dòng)
+bool QuanLyNhaThuoc::docLichSuGiaTuFile(const string& tenFile) {
+    duongDanLichSuGia = tenFile;
+    ifstream inFile(tenFile.c_str());
+    if (!inFile.is_open()) return false;      // chưa có file: sẽ được tạo khi đổi giá lần đầu
+
+    string line;
+    while (getline(inFile, line)) {
+        line = trimString(line);
+        if (line.empty() || line[0] == '#') continue;
+        size_t p1 = line.find(','), p2 = (p1 == string::npos) ? p1 : line.find(',', p1 + 1);
+        size_t p3 = (p2 == string::npos) ? p2 : line.find(',', p2 + 1);
+        size_t p4 = (p3 == string::npos) ? p3 : line.find(',', p3 + 1);
+        if (p4 == string::npos) continue;
+        BanGhiGia bg;
+        bg.maThuoc = trimString(line.substr(0, p1));
+        bg.giaCu = atoll(trimString(line.substr(p1 + 1, p2 - p1 - 1)).c_str());
+        bg.giaMoi = atoll(trimString(line.substr(p2 + 1, p3 - p2 - 1)).c_str());
+        NgayThang ngay = NgayThang::parse(trimString(line.substr(p3 + 1, p4 - p3 - 1)));
+        if (!ngay.hopLe()) continue;
+        bg.ngay = ngay;
+        bg.lyDo = trimString(line.substr(p4 + 1));
+        lichSuGia.push(bg);
+    }
+    inFile.close();
+    soBanGhiGiaDaGhi = lichSuGia.size();
+    return true;
+}
+
+bool QuanLyNhaThuoc::ghiLichSuGiaChuaLuu() {
+    int tong = lichSuGia.size();
+    if (soBanGhiGiaDaGhi >= tong) return true;
+    if (duongDanLichSuGia.empty()) return false;
+
+    bool chuaCoFile = !ifstream(duongDanLichSuGia.c_str()).is_open();
+    bool canXuongDong = fileThieuXuongDongCuoi(duongDanLichSuGia);
+    ofstream f(duongDanLichSuGia.c_str(), ios::app);
+    if (!f.is_open()) return false;
+    if (chuaCoFile) {
+        f << "# Lich su doi gia ban le (chi them, khong sua/xoa)\n";
+        f << "# Dinh dang: MaThuoc, GiaCu, GiaMoi, NgayDoi(dd/mm/yyyy), LyDo\n";
+    } else if (canXuongDong) {
+        f << "\n";
+    }
+    for (int i = soBanGhiGiaDaGhi; i < tong; ++i) {
+        const BanGhiGia& bg = lichSuGia[i];
+        f << bg.maThuoc << ", " << bg.giaCu << ", " << bg.giaMoi << ", " << bg.ngay.toString() << ", " << bg.lyDo << "\n";
+    }
+    f.flush();
+    if (!f.good()) return false;
+    soBanGhiGiaDaGhi = tong;
     return true;
 }

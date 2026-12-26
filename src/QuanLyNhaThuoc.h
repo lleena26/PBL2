@@ -25,10 +25,11 @@ using namespace std;
 struct DongDonHang {
     string maThuoc;
     int soLuong;
-    bool laDonViLon;      // true: bán theo đơn vị lớn (hộp/vỉ), false: đơn vị nhỏ (viên)
+    bool laDonViLon;          // true: bán theo đơn vị lớn (hộp/vỉ), false: đơn vị nhỏ (viên)
+    long long donGiaKhiThem;  // đơn giá (của đúng đơn vị bán) tại lúc thêm vào giỏ; 0 = không kiểm tra thay đổi giá
 
-    DongDonHang() : maThuoc(""), soLuong(0), laDonViLon(false) {}
-    DongDonHang(const string& ma, int sl, bool lon) : maThuoc(ma), soLuong(sl), laDonViLon(lon) {}
+    DongDonHang() : maThuoc(""), soLuong(0), laDonViLon(false), donGiaKhiThem(0) {}
+    DongDonHang(const string& ma, int sl, bool lon, long long gia = 0) : maThuoc(ma), soLuong(sl), laDonViLon(lon), donGiaKhiThem(gia) {}
 };
 
 struct KetQuaThanhToan {
@@ -37,8 +38,28 @@ struct KetQuaThanhToan {
     string loi;           // lý do thất bại
     int soDongDaBan;      // số dòng đã xuất kho thành công (khi lỗi giữa chừng)
     bool daLuuFile;       // đã ghi lothuoc.txt và giaodich.txt
+    bool giaDaDoi;        // bị từ chối vì giá một số món đã đổi kể từ lúc thêm vào giỏ (chưa bán gì)
 
-    KetQuaThanhToan() : thanhCong(false), maHoaDon(""), loi(""), soDongDaBan(0), daLuuFile(false) {}
+    KetQuaThanhToan() : thanhCong(false), maHoaDon(""), loi(""), soDongDaBan(0), daLuuFile(false), giaDaDoi(false) {}
+};
+
+// Một lần đổi giá bán lẻ (lưu trong data/lichsugia.txt, không bao giờ sửa/xóa)
+struct BanGhiGia {
+    string maThuoc;
+    long long giaCu;      // đ / đơn vị nhỏ
+    long long giaMoi;
+    NgayThang ngay;
+    string lyDo;
+
+    BanGhiGia() : maThuoc(""), giaCu(0), giaMoi(0), lyDo("") { ngay.ngay = 1; ngay.thang = 1; ngay.nam = 2000; }
+};
+
+struct KetQuaDoiGia {
+    bool thanhCong;       // hợp lệ (kiemTraDoiGia) hoặc đã đổi (capNhatGiaBanLe)
+    string loi;
+    DynamicArray<string> canhBao;   // cảnh báo không chặn: bán lỗ, đổi quá lớn, chưa ghi được lịch sử...
+
+    KetQuaDoiGia() : thanhCong(false), loi("") {}
 };
 
 class QuanLyNhaThuoc {
@@ -68,6 +89,11 @@ private:
     string duongDanGiaoDich;
     int soGiaoDichDaGhi;           // các giao dịch từ chỉ số này trở đi chưa được ghi ra file
     int maHoaDonKeTiepSo;          // số hóa đơn kế tiếp (tiếp nối số lớn nhất trong giaodich.txt)
+
+    DynamicArray<BanGhiGia> lichSuGia;   // mọi lần đổi giá, theo thứ tự thời gian
+    string duongDanThuoc;                // thuoc.txt đã nạp (để sửa dòng giá khi đổi giá)
+    string duongDanLichSuGia;
+    int soBanGhiGiaDaGhi;                // các bản ghi từ chỉ số này trở đi chưa được ghi ra file
 
     void ghiNhanDongLoLoi(const string& dong);
     bool thuocCoLo(const Thuoc* th, const string& maLoThuong) const;
@@ -157,6 +183,19 @@ public:
     // Duyệt bảng băm: mọi thuốc, sắp theo mã tự nhiên. Mảng con trỏ trả về phải delete[]
     // (chỉ delete[] mảng, KHÔNG delete từng Thuoc vì chúng thuộc bảng băm)
     Thuoc** layTatCaThuoc(int& soLuong) const;
+
+    // --- ĐỔI GIÁ BÁN LẺ ---
+    bool docLichSuGiaTuFile(const string& tenFile);
+    // Kiểm tra (không thay đổi gì): lỗi chặn + cảnh báo (bán lỗ so với lô xuất trước, đổi quá 30%)
+    KetQuaDoiGia kiemTraDoiGia(const string& maThuoc, long long giaMoi, const string& lyDo) const;
+    // Đổi giá: sửa ĐÚNG dòng của thuốc trong thuoc.txt (qua file tạm) TRƯỚC, thành công mới đổi trong bộ nhớ,
+    // rồi ghi lịch sử. Ghi thuoc.txt lỗi thì giá cũ giữ nguyên.
+    KetQuaDoiGia capNhatGiaBanLe(const string& maThuoc, long long giaMoi, const string& lyDo);
+    // Các lần đổi giá gần nhất của một thuốc (mới nhất trước)
+    void layLichSuGia(const string& maThuoc, int toiDa, DynamicArray<BanGhiGia>& ketQua) const;
+    // Giá vốn (đ/đơn vị nhỏ) của lô CÒN HẠN sẽ được xuất trước theo FEFO; false nếu thuốc hết hàng bán được
+    bool giaVonLoXuatTruoc(const Thuoc* th, double& giaVon) const;
+    bool ghiLichSuGiaChuaLuu();
 
     // --- LƯU FILE ---
     // Ghi lại toàn bộ lô từ các cây BST_FEFO (+ các dòng lô lỗi đã giữ) ra file qua file tạm

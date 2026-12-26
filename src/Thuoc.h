@@ -10,7 +10,7 @@ using namespace std;
 // File: Thuoc.h
 // ==========================================
 
-class BSTCanhBaoHan; 
+class BSTCanhBaoHan; // Khai báo trước con trỏ cây cảnh báo hạn
 
 class Thuoc {
 private:
@@ -39,6 +39,7 @@ public:
     string getDonViNho() const;
     int getTyLeQuyDoi() const;
     double getGiaBanLe() const;
+    void datGiaBanLe(double gia);        // chỉ controller được gọi (đã kiểm tra và ghi file trước)
     Thuoc* getNext() const;
     void setNext(Thuoc* nextNode);
 

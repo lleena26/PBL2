@@ -1,0 +1,3 @@
+# Lich su doi gia ban le (chi them, khong sua/xoa)
+# Dinh dang: MaThuoc, GiaCu, GiaMoi, NgayDoi(dd/mm/yyyy), LyDo
+TH03, 3000, 3500, 22/12/2026, Nha cung cap tang gia

@@ -278,6 +278,7 @@ static const char* FILE_THUOC = "data/thuoc.txt";
 static const char* FILE_LO = "data/lothuoc.txt";
 static const char* FILE_GIAO_DICH = "data/giaodich.txt";
 static const char* FILE_MAU_NHAP_LO = "data/mau_nhap_lo.txt";
+static const char* FILE_LICH_SU_GIA = "data/lichsugia.txt";
 
 // Một dòng cảnh báo = thuốc + lô lấy từ BST cảnh báo hạn (ghép từ chính các class có sẵn)
 struct MucCanhBao {
@@ -1439,6 +1440,9 @@ struct NhapKhoState {
     bool daCoKetQuaTim = false;
     int dauTim = 0;                  // vị trí cuộn của danh sách thuốc khớp từ khóa
 
+    // Tab 3 (Sửa giá)
+    string sgGia, sgLyDo;
+
     // Tab 1
     string duongDan;
     vector<LoNhap> dongFile;
@@ -1657,15 +1661,15 @@ static void NhapHangLoatTuFile(NhapKhoState& st, QuanLyNhaThuoc& app, string& ma
     st.dongChon = -1;
 }
 
-// ---------------- TAB 0: NHẬP 1 LÔ ----------------
-static void VeTabNhapMotLo(NhapKhoState& st, QuanLyNhaThuoc& app,
-                           string& maThuocChon, string& thongBao, bool enter) {
+// Khối chọn thuốc dùng chung cho các tab Nhập 1 lô và Sửa giá: ô tìm + danh sách cuộn được + dòng thông tin thuốc đã chọn.
+// Trả về thuốc đang được chọn (hoặc NULL).
+static const Thuoc* ChonThuocTrongHopThoai(NhapKhoState& st, QuanLyNhaThuoc& app, int idO) {
     const float X = 200;
     const Thuoc* th = app.timThuocKhongPhanBietHoa(st.maThuocChon);
 
     // 1. Chọn thuốc
     NhanTruong("1. Chọn thuốc (gõ tên, mã hoặc nhóm để lọc)", X, 168);
-    VeO(10, Rectangle{X, 188, 440, 32}, st.timThuoc, "Gõ tên, mã hoặc nhóm thuốc...", O_TIM, 40);
+    VeO(idO, Rectangle{X, 188, 440, 32}, st.timThuoc, "Gõ tên, mã hoặc nhóm thuốc...", O_TIM, 40);
 
     LamMoiTimThuocHopThoai(st, app);        // chỉ tính lại khi từ khóa hoặc dữ liệu đổi
     float y = 226;
@@ -1703,6 +1707,14 @@ static void VeTabNhapMotLo(NhapKhoState& st, QuanLyNhaThuoc& app,
     } else {
         VeChu("Chưa chọn thuốc.", X, 350, 12, PMC_RED, true);
     }
+    return th;
+}
+
+// ---------------- TAB 0: NHẬP 1 LÔ ----------------
+static void VeTabNhapMotLo(NhapKhoState& st, QuanLyNhaThuoc& app,
+                           string& maThuocChon, string& thongBao, bool enter) {
+    const float X = 200;
+    const Thuoc* th = ChonThuocTrongHopThoai(st, app, 10);
 
     // 2. Mã lô + số lượng
     NhanTruong("2. Mã lô", X, 392);
@@ -2160,6 +2172,136 @@ static void VeTabThuocMoi(NhapKhoState& st, QuanLyNhaThuoc& app,
     }
 }
 
+// ---------------- TAB 3: SỬA GIÁ BÁN LẺ ----------------
+static void VeTabSuaGia(NhapKhoState& st, QuanLyNhaThuoc& app, string& maThuocChon, string& thongBao, bool enter) {
+    const float X = 200;
+    const Thuoc* th = ChonThuocTrongHopThoai(st, app, 50);
+
+    // 2. Giá mới
+    NhanTruong("2. Giá bán lẻ mới (đ cho 1 đơn vị nhỏ)", X, 392);
+    VeO(51, Rectangle{X, 412, 200, 32}, st.sgGia, "VD: 2500", O_SO, 9);
+    if (th != NULL) {
+        VeChu(("Hiện tại: " + DinhDangTien(GiaBanLe(th)) + "/" + th->getDonViNho()).c_str(), 412, 420, 13, PMC_BLUE, true);
+    }
+
+    // 3. Lý do
+    NhanTruong("3. Lý do đổi giá (bắt buộc, lưu vào lịch sử)", X, 460);
+    VeO(52, Rectangle{X, 480, 440, 32}, st.sgLyDo, "VD: Nhà cung cấp tăng giá", O_TV, 100);
+
+    // ---- Kiểm tra theo thời gian thực (controller kiểm tra, giao diện chỉ hiển thị) ----
+    long long giaMoi = 0;
+    bool coGia = ParseSoNguyen(st.sgGia, giaMoi, 100000000);
+    bool thieuLy = TrimStringUI(st.sgLyDo).empty();
+    KetQuaDoiGia kt;
+    string loiHienThi;
+    if (th != NULL && coGia) {
+        kt = app.kiemTraDoiGia(th->getMaThuoc(), giaMoi, thieuLy ? string("-") : st.sgLyDo);
+        if (!kt.thanhCong) loiHienThi = kt.loi;
+    } else if (th != NULL && !st.sgGia.empty()) {
+        loiHienThi = "Giá phải là số nguyên từ 1 đến 100,000,000 đ.";
+    }
+    bool duDieuKien = (th != NULL && coGia && kt.thanhCong && !thieuLy);
+
+    // ---- Khung xem trước ----
+    DrawRectangleRounded(Rectangle{680, 168, 460, 482}, 0.02f, 4, Color{246, 249, 253, 255});
+    DrawRectangleRoundedLines(Rectangle{680, 168, 460, 482}, 0.02f, 4, PMC_BORDER);
+    VeChu("XEM TRƯỚC & KIỂM TRA", 700, 182, 13, PMC_BLUE, true);
+    float yp = 210;
+    auto dongXT = [&](const string& txt, Color c, bool bold) {
+        VeChu(CatChuoiTheoRong(txt, 12, 425, bold).c_str(), 700, yp, 12, c, bold);
+        yp += 21;
+    };
+    if (th != NULL) {
+        long long giaCu = GiaBanLe(th);
+        int tyLe = th->getTyLeQuyDoi();
+        dongXT("Thuốc: " + th->getTenThuoc() + " (" + th->getMaThuoc() + ")", PMC_TEXT_DARK, true);
+        dongXT("Giá hiện tại: " + DinhDangTien(giaCu) + "/" + th->getDonViNho() + "  =  " + DinhDangTien(giaCu * tyLe) + "/" + th->getDonViLon(), PMC_TEXT_DARK, false);
+        double von = 0.0;
+        bool coVon = app.giaVonLoXuatTruoc(th, von);
+        if (coVon) dongXT("Giá vốn lô xuất trước (FEFO): " + DinhDangTien((long long)(von + 0.5)) + "/" + th->getDonViNho(), PMC_TEXT_DARK, false);
+        if (coGia && giaMoi != giaCu) {
+            long long chenh = giaMoi - giaCu;
+            char pc[48];
+            snprintf(pc, sizeof(pc), " (%+.1f%%)", giaCu > 0 ? chenh * 100.0 / giaCu : 0.0);
+            dongXT("Giá mới: " + DinhDangTien(giaMoi) + "/" + th->getDonViNho() + "  =  " + DinhDangTien(giaMoi * tyLe) + "/" + th->getDonViLon(), PMC_GREEN, true);
+            dongXT(string("Chênh lệch: ") + (chenh > 0 ? "+" : "-") + DinhDangTien(chenh > 0 ? chenh : -chenh) + pc, chenh > 0 ? PMC_ORANGE : PMC_BLUE, true);
+            if (coVon && giaMoi > 0) {
+                char bien[96];
+                snprintf(bien, sizeof(bien), "Biên lãi trên lô xuất trước: %.1f%%  ->  %.1f%%",
+                         giaCu > 0 ? (giaCu - von) * 100.0 / giaCu : 0.0, (giaMoi - von) * 100.0 / giaMoi);
+                dongXT(bien, (giaMoi - von) > 0 ? PMC_TEXT_DARK : PMC_RED, false);
+            }
+        }
+        yp += 6;
+        if (!loiHienThi.empty()) {
+            VeChuTuDongXuongDong("- LỖI: " + loiHienThi, 700, yp, 425, 12, PMC_RED, true);
+            yp += 21;
+        }
+        for (int i = 0; i < kt.canhBao.size(); ++i) {
+            VeChuTuDongXuongDong("- Cảnh báo: " + kt.canhBao[i], 700, yp, 425, 12, PMC_ORANGE, true);
+            yp += 34;
+        }
+        if (loiHienThi.empty() && (!coGia || thieuLy)) {
+            dongXT(!coGia ? "Nhập giá mới và lý do để đổi giá." : "Nhập lý do đổi giá.", PMC_TEXT_MUTED, false);
+        } else if (duDieuKien && kt.canhBao.size() == 0) {
+            dongXT("Thông tin hợp lệ. Sẵn sàng đổi giá.", PMC_GREEN, true);
+        }
+
+        // Lịch sử đổi giá gần đây của thuốc này
+        DynamicArray<BanGhiGia> ls;
+        app.layLichSuGia(th->getMaThuoc(), 5, ls);
+        float yLs = 520;
+        DrawLine(700, (int)yLs - 8, 1120, (int)yLs - 8, PMC_BORDER);
+        VeChu("Lịch sử đổi giá gần đây", 700, yLs, 12, PMC_TEXT_MUTED, true);
+        yLs += 20;
+        if (ls.size() == 0) {
+            VeChu("Chưa có lần đổi giá nào.", 700, yLs, 12, PMC_TEXT_MUTED);
+        }
+        for (int i = 0; i < ls.size(); ++i) {
+            const BanGhiGia& bg = ls[i];
+            string dong = bg.ngay.toString() + "   " + DinhDangTien(bg.giaCu) + " -> " + DinhDangTien(bg.giaMoi) + "   " + bg.lyDo;
+            VeChu(CatChuoiTheoRong(dong, 11, 425).c_str(), 700, yLs, 11, bg.giaMoi > bg.giaCu ? PMC_ORANGE : PMC_TEXT_DARK);
+            yLs += 20;
+        }
+    } else {
+        dongXT("Hãy chọn một thuốc ở bên trái.", PMC_TEXT_MUTED, false);
+    }
+
+    // ---- Nút ----
+    if (VeNut(Rectangle{X, 664, 120, 40}, "Đóng", Color{235, 238, 244, 255}, PMC_TEXT_DARK, 13, true)) {
+        st.mo = false;
+        g_oFocus = -1;
+    }
+    bool nhan = false;
+    if (duDieuKien) {
+        nhan = VeNut(Rectangle{330, 664, 310, 40}, kt.canhBao.size() == 0 ? "ĐỔI GIÁ" : "ĐỔI GIÁ (BỎ QUA CẢNH BÁO)", kt.canhBao.size() == 0 ? PMC_GREEN : PMC_ORANGE, WHITE, 14, true);
+        if (enter) nhan = true;
+    } else {
+        VeNutVoHieu(Rectangle{330, 664, 310, 40}, "ĐỔI GIÁ");
+    }
+
+    if (nhan && duDieuKien) {
+        st.tbOk.clear();
+        st.tbLoi.clear();
+        long long giaCu = GiaBanLe(th);
+        string tenThuoc = th->getTenThuoc();
+        string ma = th->getMaThuoc();
+        KetQuaDoiGia r = app.capNhatGiaBanLe(ma, giaMoi, st.sgLyDo);
+        if (r.thanhCong) {
+            string kq = "Đã đổi giá " + tenThuoc + ": " + DinhDangTien(giaCu) + " -> " + DinhDangTien(giaMoi) + ". Đã ghi data/thuoc.txt và lịch sử giá.";
+            for (int i = 0; i < r.canhBao.size(); ++i) kq += " [" + r.canhBao[i] + "]";
+            st.tbOk = kq;
+            thongBao = "Đã đổi giá " + tenThuoc + " thành " + DinhDangTien(giaMoi) + "/" + th->getDonViNho();
+            maThuocChon = ma;
+            st.sgGia.clear();
+            st.sgLyDo.clear();
+            g_oFocus = 51;
+        } else {
+            st.tbLoi = r.loi;
+        }
+    }
+}
+
 // ---------------- Khung hộp thoại ----------------
 static void VeHopThoaiNhapKho(QuanLyNhaThuoc& app, string& maThuocChon, string& thongBao) {
     NhapKhoState& st = g_nk;
@@ -2183,7 +2325,8 @@ static void VeHopThoaiNhapKho(QuanLyNhaThuoc& app, string& maThuocChon, string& 
         vector<int> ids;
         if (st.tab == 0) { int a[] = {10, 11, 12, 13, 14, 15}; ids.assign(a, a + 6); }
         else if (st.tab == 1) { ids.push_back(20); }
-        else { int a[] = {30, 31, 32, 33, 34, 35, 36}; ids.assign(a, a + 7); }
+        else if (st.tab == 2) { int a[] = {30, 31, 32, 33, 34, 35, 36}; ids.assign(a, a + 7); }
+        else { int a[] = {50, 51, 52}; ids.assign(a, a + 3); }
         int pos = -1;
         for (size_t i = 0; i < ids.size(); ++i) if (ids[i] == g_oFocus) pos = (int)i;
         bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
@@ -2208,10 +2351,10 @@ static void VeHopThoaiNhapKho(QuanLyNhaThuoc& app, string& maThuocChon, string& 
     }
 
     // Tab
-    const char* tenTab[3] = {"Nhập 1 lô mới", "Nhập từ file TXT", "Thêm thuốc mới"};
-    const float xTab[3] = {200, 396, 612};
-    const float wTab[3] = {190, 210, 190};
-    for (int t = 0; t < 3; ++t) {
+    const char* tenTab[4] = {"Nhập 1 lô mới", "Nhập từ file TXT", "Thêm thuốc mới", "Sửa giá bán lẻ"};
+    const float xTab[4] = {200, 396, 612, 808};
+    const float wTab[4] = {190, 210, 190, 170};
+    for (int t = 0; t < 4; ++t) {
         bool chon = (st.tab == t);
         if (VeNut(Rectangle{xTab[t], 102, wTab[t], 34}, tenTab[t], chon ? PMC_BLUE : Color{238, 242, 248, 255}, chon ? WHITE : PMC_TEXT_DARK, 13, true)) {
             if (st.tab != t) {
@@ -2229,7 +2372,8 @@ static void VeHopThoaiNhapKho(QuanLyNhaThuoc& app, string& maThuocChon, string& 
 
     if (st.tab == 0) VeTabNhapMotLo(st, app, maThuocChon, thongBao, enter);
     else if (st.tab == 1) VeTabNhapTuFile(st, app, maThuocChon, thongBao, enter);
-    else VeTabThuocMoi(st, app, maThuocChon, thongBao, enter);
+    else if (st.tab == 2) VeTabThuocMoi(st, app, maThuocChon, thongBao, enter);
+    else VeTabSuaGia(st, app, maThuocChon, thongBao, enter);
 
     VeChu("Esc: đóng  |  Tab: chuyển ô  |  Enter: xác nhận  |  Cmd/Ctrl+V: dán  |  Cmd/Ctrl+Backspace: xóa cả ô", 200, 722, 11, PMC_TEXT_MUTED);
 
@@ -2255,14 +2399,15 @@ static void XuLyKeoThaFile(const QuanLyNhaThuoc& app, int trang) {
 }
 
 // Thêm vào giỏ: gộp vào dòng cùng (mã thuốc, đơn vị) nếu đã có
-static void ThemVaoGio(DynamicArray<DongDonHang>& gio, const string& ma, int soLuong, bool lon) {
+static void ThemVaoGio(DynamicArray<DongDonHang>& gio, const string& ma, int soLuong, bool lon, long long donGia) {
     for (int i = 0; i < gio.size(); ++i) {
         if (gio[i].maThuoc == ma && gio[i].laDonViLon == lon) {
             gio[i].soLuong += soLuong;
+            gio[i].donGiaKhiThem = donGia;      // thêm món lần nữa nghĩa là đã nhìn thấy giá hiện tại
             return;
         }
     }
-    gio.push(DongDonHang(ma, soLuong, lon));
+    gio.push(DongDonHang(ma, soLuong, lon, donGia));
 }
 
 // ==============================================================================
@@ -2286,6 +2431,7 @@ int main() {
     app.docDanhMucThuocTuFile(FILE_THUOC);
     app.docLoThuocTuFile(FILE_LO);
     app.docGiaoDichTuFile(FILE_GIAO_DICH);
+    app.docLichSuGiaTuFile(FILE_LICH_SU_GIA);     // lịch sử đổi giá (chỉ thêm, không sửa/xóa)
 
     // ---- Trạng thái thao tác của giao diện ----
     int trang = TRANG_KHO;
@@ -2547,8 +2693,15 @@ int main() {
                         VeChu(("(+" + to_string(tonHetHan) + " hết hạn)").c_str(), 1030, yRow + 16, 10, PMC_RED);
                     }
 
-                    if (VeNut(Rectangle{1170, yRow - 1, 85, 24}, "Xem Lô", (dangChon ? PMC_BLUE : Color{240, 245, 250, 255}), (dangChon ? WHITE : PMC_BLUE), 11, true)) {
+                    if (VeNut(Rectangle{1110, yRow - 1, 70, 24}, "Xem Lô", (dangChon ? PMC_BLUE : Color{240, 245, 250, 255}), (dangChon ? WHITE : PMC_BLUE), 11, true)) {
                         maThuocChon = t->getMaThuoc();
+                    }
+                    if (VeNut(Rectangle{1186, yRow - 1, 70, 24}, "Sửa giá", Color{255, 243, 224, 255}, PMC_ORANGE, 11, true)) {
+                        maThuocChon = t->getMaThuoc();
+                        g_nk.maThuocChon = maThuocChon;          // mở thẳng tab Sửa giá với đúng thuốc này
+                        g_nk.sgGia.clear();
+                        g_nk.sgLyDo.clear();
+                        MoHopThoaiNhapKho(3, app, maThuocChon);
                     }
 
                     DrawLine(290, (int)yRow + 28, 1300, (int)yRow + 28, Color{242, 244, 246, 255});
@@ -2750,7 +2903,7 @@ int main() {
                             thongBao = "[Cảnh báo] Thuốc " + t->getTenThuoc() + " không đủ tồn bán được (còn " + to_string(tonBan) +
                                        " " + t->getDonViNho() + ", trong giỏ đã có " + to_string(daTrongGio) + ")!";
                         } else {
-                            ThemVaoGio(gioHang, t->getMaThuoc(), 1, false);
+                            ThemVaoGio(gioHang, t->getMaThuoc(), 1, false, DonGiaDong(t, false));
                             thongBao = "Đã thêm nhanh 1 " + t->getDonViNho() + " " + t->getTenThuoc() + " vào giỏ!";
                         }
                     }
@@ -2819,7 +2972,7 @@ int main() {
                             thongBao = "[Cảnh báo] " + thuocBan->getTenThuoc() + ": bán được " + to_string(tonBan) + " " + thuocBan->getDonViNho() +
                                        ", trong giỏ đã có " + to_string(daTrongGio) + ", cần thêm " + to_string(slQuyDoi) + "!";
                         } else {
-                            ThemVaoGio(gioHang, maBan, soLuongThem, chonDonViLon);
+                            ThemVaoGio(gioHang, maBan, soLuongThem, chonDonViLon, DonGiaDong(thuocBan, chonDonViLon));
                             thongBao = "Đã thêm " + to_string(soLuongThem) + " " + TenDonViDong(thuocBan, chonDonViLon) + " " + thuocBan->getTenThuoc() + " vào giỏ hàng!";
                         }
                     }
@@ -2892,7 +3045,9 @@ int main() {
                         }
                     }
 
-                    VeChu(DinhDangTien(donGia).c_str(), 980, yCart, 13, PMC_TEXT_DARK);
+                    bool giaDaDoi = (dong.donGiaKhiThem > 0 && dong.donGiaKhiThem != donGia);   // giá đổi sau khi thêm vào giỏ
+                    VeChu(DinhDangTien(donGia).c_str(), 980, yCart, 13, giaDaDoi ? PMC_ORANGE : PMC_TEXT_DARK, giaDaDoi);
+                    if (giaDaDoi) VeChu(("giá cũ " + DinhDangTien(dong.donGiaKhiThem)).c_str(), 980, yCart + 15, 10, PMC_ORANGE);
                     VeChu(DinhDangTien((long long)dong.soLuong * donGia).c_str(), 1100, yCart, 14, PMC_BLUE, true);
 
                     // Nút xóa món
@@ -2936,6 +3091,13 @@ int main() {
                             maHoaDonVuaBan = kq.maHoaDon;
                             thongBao = kq.daLuuFile ? "THANH TOÁN THÀNH CÔNG! Hóa đơn " + kq.maHoaDon + ", đã xuất kho FEFO và lưu file text."
                                                     : "[Cảnh báo] Đã bán (hóa đơn " + kq.maHoaDon + ") nhưng KHÔNG ghi được file!";
+                        } else if (kq.giaDaDoi) {
+                            // Giá đổi từ lúc thêm vào giỏ: cập nhật giỏ theo giá mới để thu ngân kiểm tra rồi thanh toán lại
+                            for (int i = 0; i < gioHang.size(); ++i) {
+                                const Thuoc* tgi = app.timThuoc(gioHang[i].maThuoc);
+                                if (tgi != NULL) gioHang[i].donGiaKhiThem = DonGiaDong(tgi, gioHang[i].laDonViLon);
+                            }
+                            thongBao = "[Cảnh báo] " + kq.loi;
                         } else if (kq.soDongDaBan > 0) {
                             // Lỗi giữa chừng (hiếm): gỡ các món đã bán khỏi giỏ để bấm thanh toán lại không bán lặp
                             for (int i = 0; i < kq.soDongDaBan && gioHang.size() > 0; ++i) gioHang.removeAt(0);
