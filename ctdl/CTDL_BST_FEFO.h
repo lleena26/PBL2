@@ -43,7 +43,6 @@ private:
         duyetRecT(node->right, f);
     }
     int demSoLoRec(BSTBatchNode* node) const;
-    void layDanhSachLoRec(BSTBatchNode* node, LoThuoc* ketQua, int& idx) const;
     int tinhTongTonKhoRec(BSTBatchNode* node) const;
 
     // Tìm và xóa lô CÒN HẠN có hạn sớm nhất (bỏ qua các lô đã hết hạn, KHÔNG xóa chúng khỏi cây)
@@ -68,14 +67,11 @@ public:
     // Tính tổng số lượng tồn kho của tất cả các lô trong cây
     int tinhTongTonKho() const;
 
-    // Duyệt giữa (in-order): lấy mọi lô theo thứ tự HẠN SỬ DỤNG TĂNG DẦN (đúng thứ tự xuất FEFO).
-    // demSoLo() cho biết cần cấp phát bao nhiêu phần tử; hàm trả về số lô đã ghi vào mảng.
     int demSoLo() const;               // O(1)
 
     // Duyệt giữa KHÔNG sao chép: gọi f(const LoThuoc&) cho từng lô theo hạn dùng tăng dần (thứ tự xuất FEFO)
     template <typename F>
     void duyetInOrder(F& f) const { duyetRecT(root, f); }
-    int layDanhSachLo(LoThuoc* ketQua) const;
 
     // Rút lô còn hạn (hạn > ngày) gần nhất ra để bán; timThay=false nếu không còn lô nào
     LoThuoc extractMinConHan(const NgayThang& ngay, bool& timThay);

@@ -33,7 +33,7 @@ private:
 
     // Các hàm đệ quy nội bộ
     BSTNode* insertRec(BSTNode* node, NgayThang hsd, const string& maLo);
-    void rangeSearchRec(BSTNode* node, NgayThang fromDate, NgayThang toDate, string* ketQua, int& count) const;
+    void rangeSearchRec(BSTNode* node, NgayThang fromDate, NgayThang toDate, DynamicArray<string>& ketQua) const;
     void clearRec(BSTNode* node);
     int demTrongKhoangRec(BSTNode* node, NgayThang fromDate, NgayThang toDate) const;
     BSTNode* findMin(BSTNode* node) const;
@@ -55,10 +55,10 @@ public:
     bool xoaMaLo(NgayThang hsd, const string& maLo);
 
     // Tìm kiếm trong khoảng (Range Search) để cảnh báo
-    // Trả về số lượng tìm thấy và lưu kết quả vào mảng ketQua
-    int quetThuocCanHan(NgayThang ngayHienTai, NgayThang ngayGioiHan, string* ketQua) const;
+    // Mỗi mã lô phù hợp được thêm vào kết quả khi duyệt theo hạn tăng dần.
+    DynamicArray<string> quetThuocCanHan(NgayThang ngayHienTai, NgayThang ngayGioiHan) const;
 
-    // Đếm số mã lô nằm trong khoảng [fromDate, toDate] để cấp phát mảng kết quả đúng kích thước
+    // Chỉ đếm số mã lô khi không cần lấy danh sách.
     int demTrongKhoang(NgayThang fromDate, NgayThang toDate) const;
 };
 

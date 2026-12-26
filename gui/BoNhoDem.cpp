@@ -14,9 +14,8 @@ void LamMoiBoNhoDem(BoNhoDemGiaoDien& c, const QuanLyNhaThuoc& app, const string
         // Trang Cảnh báo: mã lô từ BST (đã sắp theo hạn) -> thuốc + lô
         c.canhBao.clear();
         for (int pass = 0; pass < 2; ++pass) {
-            int n = 0;
-            string* maLo = (pass == 0) ? app.quetLoHetHan(n) : app.quetLoSapHetHan(n);
-            for (int i = 0; i < n; ++i) {
+            const auto maLo = (pass == 0) ? app.quetLoHetHan() : app.quetLoSapHetHan();
+            for (int i = 0; i < maLo.size(); ++i) {
                 const Thuoc* th = app.timThuocTheoMaLo(maLo[i]);
                 LoThuoc lo;
                 if (th != NULL && TimLoTheoMa(th, maLo[i], lo)) {
@@ -24,7 +23,6 @@ void LamMoiBoNhoDem(BoNhoDemGiaoDien& c, const QuanLyNhaThuoc& app, const string
                     c.canhBao.push_back(m);
                 }
             }
-            delete[] maLo;
         }
 
         c.daCoBaoCao = false;                            // báo cáo phải tính lại khi có giao dịch mới
@@ -41,10 +39,8 @@ void LamMoiBoNhoDem(BoNhoDemGiaoDien& c, const QuanLyNhaThuoc& app, const string
         NgayThang tu = {1, thangBaoCao > 0 ? thangBaoCao : 1, namBaoCao};
         NgayThang den = {31, thangBaoCao > 0 ? thangBaoCao : 12, namBaoCao};
         c.baoCao.clear();
-        int n = 0;
-        ThongKeThuoc* tk = app.layThongKeThuocTrongKhoang(tu, den, 1000000, n);
-        for (int i = 0; i < n; ++i) c.baoCao.push_back(tk[i]);
-        delete[] tk;
+        const auto tk = app.layThongKeThuocTrongKhoang(tu, den, 1000000);
+        for (int i = 0; i < tk.size(); ++i) c.baoCao.push_back(tk[i]);
     }
 
     if (duLieuDoi || c.nhomLoc != nhomLoc || c.tuKhoaKho != tuKhoaKho) {

@@ -55,12 +55,11 @@ public:
     double tinhTongDoanhThu(NgayThang tuNgay, NgayThang denNgay) const;
     double tinhTongLoiNhuan(NgayThang tuNgay, NgayThang denNgay) const;
 
-    // Tìm Top K sản phẩm, trả về mảng động chứa danh sách mã thuốc
-    // (Lưu ý: Mảng trả về cần được delete[] sau khi sử dụng)
-    ThongKeThuoc* layTopBanChay(int topK, int& actualCount) const;
+    // Trả về tối đa topK dòng theo doanh thu giảm dần.
+    DynamicArray<ThongKeThuoc> layTopBanChay(int topK) const;
 
     // Như layTopBanChay nhưng chỉ tính các giao dịch có ngày trong [tuNgay, denNgay] (báo cáo theo năm/tháng)
-    ThongKeThuoc* layTopBanChayTrongKhoang(const NgayThang& tuNgay, const NgayThang& denNgay, int topK, int& actualCount) const;
+    DynamicArray<ThongKeThuoc> layTopBanChayTrongKhoang(const NgayThang& tuNgay, const NgayThang& denNgay, int topK) const;
 
     // Doanh thu, giá vốn, số lượng của 12 tháng trong một năm: MỘT lượt duyệt mảng giao dịch, O(n)
     void thongKeTheoThang(int nam, ThongKeThang ketQua[12]) const;

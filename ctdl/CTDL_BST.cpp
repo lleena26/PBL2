@@ -71,33 +71,33 @@ void BSTCanhBaoHan::insert(NgayThang hsd, const string& maLo) {
 }
 
 // Thuật toán Range Search trên BST: Tìm tất cả các lô nằm trong khoảng [fromDate, toDate]
-void BSTCanhBaoHan::rangeSearchRec(BSTNode* node, NgayThang fromDate, NgayThang toDate, string* ketQua, int& count) const {
+void BSTCanhBaoHan::rangeSearchRec(BSTNode* node, NgayThang fromDate, NgayThang toDate, DynamicArray<string>& ketQua) const {
     if (node == NULL) {
         return;
     }
 
     // Nhánh trái có thể chứa hạn nằm trong khoảng
     if (fromDate < node->hanSuDung) {
-        rangeSearchRec(node->left, fromDate, toDate, ketQua, count);
+        rangeSearchRec(node->left, fromDate, toDate, ketQua);
     }
 
     // Node hiện tại nằm trong khoảng cần tìm
     if (fromDate <= node->hanSuDung && node->hanSuDung <= toDate) {
         for (int i = 0; i < node->soMaLo(); ++i) {
-            ketQua[count++] = node->danhSachMaLo[i];
+            ketQua.push(node->danhSachMaLo[i]);
         }
     }
 
     // Nhánh phải có thể chứa hạn nằm trong khoảng
     if (node->hanSuDung < toDate) {
-        rangeSearchRec(node->right, fromDate, toDate, ketQua, count);
+        rangeSearchRec(node->right, fromDate, toDate, ketQua);
     }
 }
 
-int BSTCanhBaoHan::quetThuocCanHan(NgayThang ngayHienTai, NgayThang ngayGioiHan, string* ketQua) const {
-    int count = 0;
-    rangeSearchRec(root, ngayHienTai, ngayGioiHan, ketQua, count);
-    return count;
+DynamicArray<string> BSTCanhBaoHan::quetThuocCanHan(NgayThang ngayHienTai, NgayThang ngayGioiHan) const {
+    DynamicArray<string> ketQua;
+    rangeSearchRec(root, ngayHienTai, ngayGioiHan, ketQua);
+    return ketQua;
 }
 
 // Đếm số mã lô trong khoảng [fromDate, toDate] (cùng cách duyệt với Range Search)

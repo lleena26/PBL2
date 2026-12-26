@@ -75,10 +75,9 @@ void QuanLyGiaoDich::quickSort(ThongKeThuoc* arr, int low, int high) const {
 
 // Gom nhóm doanh thu theo mã thuốc (chỉ các giao dịch trong [tuNgay, denNgay]) và lấy Top K bán chạy nhất
 // Gom nhóm bằng bảng băm (mã thuốc -> vị trí trong mảng thống kê): O(số giao dịch) thay vì O(giao dịch x loại thuốc)
-ThongKeThuoc* QuanLyGiaoDich::layTopBanChayTrongKhoang(const NgayThang& tuNgay, const NgayThang& denNgay, int topK, int& actualCount) const {
-    actualCount = 0;
+DynamicArray<ThongKeThuoc> QuanLyGiaoDich::layTopBanChayTrongKhoang(const NgayThang& tuNgay, const NgayThang& denNgay, int topK) const {
     if (mangGiaoDich.size() == 0 || topK <= 0) {
-        return NULL;
+        return DynamicArray<ThongKeThuoc>();
     }
 
     DynamicArray<ThongKeThuoc> dsThongKe;
@@ -108,26 +107,26 @@ ThongKeThuoc* QuanLyGiaoDich::layTopBanChayTrongKhoang(const NgayThang& tuNgay, 
     }
 
     int soLoai = dsThongKe.size();
-    if (soLoai == 0) return NULL;
+    if (soLoai == 0) return DynamicArray<ThongKeThuoc>();
 
     // Áp dụng thuật toán QuickSort sắp xếp giảm dần theo doanh thu
     if (soLoai > 1) {
         quickSort(dsThongKe.data(), 0, soLoai - 1);
     }
 
-    actualCount = (topK < soLoai) ? topK : soLoai;
-    ThongKeThuoc* result = new ThongKeThuoc[actualCount];
+    const int actualCount = (topK < soLoai) ? topK : soLoai;
+    DynamicArray<ThongKeThuoc> result(actualCount);
     for (int i = 0; i < actualCount; ++i) {
-        result[i] = dsThongKe[i];
+        result.push(dsThongKe[i]);
     }
 
     return result;   // dsThongKe và viTri tự giải phóng khi ra khỏi hàm
 }
 
-ThongKeThuoc* QuanLyGiaoDich::layTopBanChay(int topK, int& actualCount) const {
+DynamicArray<ThongKeThuoc> QuanLyGiaoDich::layTopBanChay(int topK) const {
     NgayThang tu = {1, 1, 1900};
     NgayThang den = {31, 12, 9999};
-    return layTopBanChayTrongKhoang(tu, den, topK, actualCount);
+    return layTopBanChayTrongKhoang(tu, den, topK);
 }
 
 void QuanLyGiaoDich::thongKeTheoThang(int nam, ThongKeThang ketQua[12]) const {

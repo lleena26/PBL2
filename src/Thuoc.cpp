@@ -130,12 +130,6 @@ int Thuoc::demSoLo() const {
     return danhSachLo.demSoLo();
 }
 
-LoThuoc* Thuoc::layDanhSachLo(int& soLuong) const {
-    int n = danhSachLo.demSoLo();
-    LoThuoc* mang = new LoThuoc[n > 0 ? n : 1];
-    soLuong = danhSachLo.layDanhSachLo(mang);
-    return mang;
-}
 
 void Thuoc::datGiaBanLe(double gia) {
     giaBanLe = gia;

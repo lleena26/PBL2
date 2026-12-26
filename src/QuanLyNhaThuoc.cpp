@@ -474,9 +474,8 @@ KetQuaThanhToan QuanLyNhaThuoc::thanhToanDonHang(const DynamicArray<DongDonHang>
 void QuanLyNhaThuoc::hienThiThuocCanHan(NgayThang ngayHienTai, int soNgayCanhBao) const {
     NgayThang ngayGioiHan = ngayHienTai.congNgay(soNgayCanhBao);
 
-    // Mảng động chứa kết quả quét (cấp phát đúng kích thước, không còn giới hạn cứng 1000 phần tử)
-    int soLuong = 0;
-    string* dsMaLoCanHan = quetLoCanHan(ngayHienTai, ngayGioiHan, soLuong);
+    const auto dsMaLoCanHan = quetLoCanHan(ngayHienTai, ngayGioiHan);
+    const int soLuong = dsMaLoCanHan.size();
 
     cout << "========== DANH SÁCH LÔ THUỐC CẬN HẠN (TRONG " << soNgayCanhBao << " NGÀY) ==========" << endl;
     cout << "Từ ngày: " << ngayHienTai.ngay << "/" << ngayHienTai.thang << "/" << ngayHienTai.nam
@@ -487,26 +486,19 @@ void QuanLyNhaThuoc::hienThiThuocCanHan(NgayThang ngayHienTai, int soNgayCanhBao
         cout << " - Lô thuốc cảnh báo: " << dsMaLoCanHan[i] << endl;
     }
     cout << "=================================================================" << endl;
-
-    // Giải phóng bộ nhớ mảng kết quả
-    delete[] dsMaLoCanHan;
 }
 
-// Range Search trên BST cảnh báo hạn: cấp phát đúng số phần tử cần dùng (tránh tràn bộ đệm)
-string* QuanLyNhaThuoc::quetLoCanHan(NgayThang tuNgay, NgayThang denNgay, int& soLuong) const {
-    int can = cayCanhBaoHan.demTrongKhoang(tuNgay, denNgay);
-    string* ds = new string[can > 0 ? can : 1];
-    soLuong = cayCanhBaoHan.quetThuocCanHan(tuNgay, denNgay, ds);
-    return ds;
+DynamicArray<string> QuanLyNhaThuoc::quetLoCanHan(NgayThang tuNgay, NgayThang denNgay) const {
+    return cayCanhBaoHan.quetThuocCanHan(tuNgay, denNgay);
 }
 
-string* QuanLyNhaThuoc::quetLoHetHan(int& soLuong) const {
+DynamicArray<string> QuanLyNhaThuoc::quetLoHetHan() const {
     NgayThang ngayMin = {1, 1, 1900};
-    return quetLoCanHan(ngayMin, homNay, soLuong);
+    return quetLoCanHan(ngayMin, homNay);
 }
 
-string* QuanLyNhaThuoc::quetLoSapHetHan(int& soLuong) const {
-    return quetLoCanHan(homNay.congNgay(1), homNay.congNgay(soNgayCanhBaoHan), soLuong);
+DynamicArray<string> QuanLyNhaThuoc::quetLoSapHetHan() const {
+    return quetLoCanHan(homNay.congNgay(1), homNay.congNgay(soNgayCanhBaoHan));
 }
 
 int QuanLyNhaThuoc::demLoHetHan() const {
@@ -548,33 +540,29 @@ void QuanLyNhaThuoc::inBaoCaoKinhDoanh(NgayThang tuNgay, NgayThang denNgay) cons
 
 // Chức năng 4: In danh sách Top K thuốc bán chạy nhất sử dụng QuickSort
 void QuanLyNhaThuoc::inTopThuocBanChay(int topK) const {
-    int actualCount = 0;
-    ThongKeThuoc* topList = quanLyBaoCao.layTopBanChay(topK, actualCount);
+    const auto topList = quanLyBaoCao.layTopBanChay(topK);
 
     cout << "========== TOP " << topK << " THUỐC BÁN CHẠY NHẤT ==========" << endl;
-    if (topList == NULL || actualCount == 0) {
+    if (topList.empty()) {
         cout << "Chưa có dữ liệu giao dịch nào được ghi nhận." << endl;
         cout << "==================================================" << endl;
         return;
     }
 
-    for (int i = 0; i < actualCount; ++i) {
+    for (int i = 0; i < topList.size(); ++i) {
         cout << "Top " << (i + 1) << " | Mã thuốc: " << topList[i].maThuoc
              << " | Doanh thu: " << fixed << setprecision(2) << topList[i].tongDoanhThu << " VNĐ" << endl;
     }
     cout << "==================================================" << endl;
-
-    // Giải phóng mảng động trả về từ layTopBanChay
-    delete[] topList;
 }
 
 // Thống kê theo thuốc cho GUI (doanh thu, số lượng, giá vốn) - đã sắp xếp bằng QuickSort
-ThongKeThuoc* QuanLyNhaThuoc::layThongKeTheoThuoc(int topK, int& soLuong) const {
-    return quanLyBaoCao.layTopBanChay(topK, soLuong);
+DynamicArray<ThongKeThuoc> QuanLyNhaThuoc::layThongKeTheoThuoc(int topK) const {
+    return quanLyBaoCao.layTopBanChay(topK);
 }
 
-ThongKeThuoc* QuanLyNhaThuoc::layThongKeThuocTrongKhoang(const NgayThang& tuNgay, const NgayThang& denNgay, int topK, int& soLuong) const {
-    return quanLyBaoCao.layTopBanChayTrongKhoang(tuNgay, denNgay, topK, soLuong);
+DynamicArray<ThongKeThuoc> QuanLyNhaThuoc::layThongKeThuocTrongKhoang(const NgayThang& tuNgay, const NgayThang& denNgay, int topK) const {
+    return quanLyBaoCao.layTopBanChayTrongKhoang(tuNgay, denNgay, topK);
 }
 
 void QuanLyNhaThuoc::layThongKeThang(int nam, ThongKeThang ketQua[12]) const {
@@ -627,15 +615,6 @@ void QuanLyNhaThuoc::datNgayHienTai(const NgayThang& ngay) {
     homNay = ngay;
     dongBoTonKhoCayPhanLoai();       // lô hết hạn thay đổi theo ngày nên tồn bán được cũng đổi
     soPhienBan++;
-}
-
-// Danh sách thuốc theo mã tự nhiên (bản sao mảng con trỏ; các Thuoc vẫn thuộc bảng băm)
-Thuoc** QuanLyNhaThuoc::layTatCaThuoc(int& soLuong) const {
-    int n = thuTuThuoc.size();
-    Thuoc** ds = new Thuoc*[n > 0 ? n : 1];
-    for (int i = 0; i < n; ++i) ds[i] = thuTuThuoc[i];
-    soLuong = n;
-    return ds;
 }
 
 // ==========================================

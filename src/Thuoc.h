@@ -51,9 +51,7 @@ public:
 
     int tinhTongTonKho() const;
 
-    // Lấy bản sao danh sách lô theo thứ tự FEFO (duyệt in-order cây BST_FEFO). Mảng trả về phải delete[]
     int demSoLo() const;
-    LoThuoc* layDanhSachLo(int& soLuong) const;
 
     // Duyệt các lô theo thứ tự FEFO mà KHÔNG sao chép: gọi f(const LoThuoc&) cho từng lô
     template <typename F>

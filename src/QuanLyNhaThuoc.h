@@ -130,11 +130,10 @@ public:
 
     // --- CHỨC NĂNG 2: Cảnh báo cận hạn ---
     void hienThiThuocCanHan(NgayThang ngayHienTai, int soNgayCanhBao) const;
-    // Range Search trên BST: trả về mảng mã lô có hạn trong [tuNgay, denNgay] (cấp phát đúng kích thước,
-    // người gọi phải delete[]; soLuong = số phần tử hợp lệ)
-    string* quetLoCanHan(NgayThang tuNgay, NgayThang denNgay, int& soLuong) const;
-    string* quetLoHetHan(int& soLuong) const;            // hạn <= hôm nay
-    string* quetLoSapHetHan(int& soLuong) const;         // từ ngày mai đến hôm nay + soNgayCanhBao
+    // Các mã lô trong khoảng ngày, theo hạn sử dụng tăng dần.
+    DynamicArray<string> quetLoCanHan(NgayThang tuNgay, NgayThang denNgay) const;
+    DynamicArray<string> quetLoHetHan() const;            // hạn <= hôm nay
+    DynamicArray<string> quetLoSapHetHan() const;         // từ ngày mai đến hôm nay + soNgayCanhBao
     int demLoHetHan() const;                             // đếm bằng BST, không cấp phát
     int demLoSapHetHan() const;
 
@@ -146,10 +145,10 @@ public:
     // --- CHỨC NĂNG 4: Báo cáo Doanh thu & Lợi nhuận ---
     void inBaoCaoKinhDoanh(NgayThang tuNgay, NgayThang denNgay) const;
     void inTopThuocBanChay(int topK) const;
-    // Thống kê theo thuốc (đã QuickSort giảm dần theo doanh thu). Mảng trả về phải delete[]
-    ThongKeThuoc* layThongKeTheoThuoc(int topK, int& soLuong) const;
+    // Thống kê theo thuốc, đã sắp theo doanh thu giảm dần.
+    DynamicArray<ThongKeThuoc> layThongKeTheoThuoc(int topK) const;
     // Báo cáo theo kỳ: top thuốc trong [tuNgay, denNgay]; 12 tháng của một năm; khoảng năm có giao dịch
-    ThongKeThuoc* layThongKeThuocTrongKhoang(const NgayThang& tuNgay, const NgayThang& denNgay, int topK, int& soLuong) const;
+    DynamicArray<ThongKeThuoc> layThongKeThuocTrongKhoang(const NgayThang& tuNgay, const NgayThang& denNgay, int topK) const;
     void layThongKeThang(int nam, ThongKeThang ketQua[12]) const;
     bool layKhoangNamGiaoDich(int& namNhoNhat, int& namLonNhat) const;
 
@@ -180,9 +179,6 @@ public:
     int soNgayCanhBao() const { return soNgayCanhBaoHan; }
     unsigned long phienBan() const { return soPhienBan; }
 
-    // Duyệt bảng băm: mọi thuốc, sắp theo mã tự nhiên. Mảng con trỏ trả về phải delete[]
-    // (chỉ delete[] mảng, KHÔNG delete từng Thuoc vì chúng thuộc bảng băm)
-    Thuoc** layTatCaThuoc(int& soLuong) const;
 
     // --- ĐỔI GIÁ BÁN LẺ ---
     bool docLichSuGiaTuFile(const string& tenFile);

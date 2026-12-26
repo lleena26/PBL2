@@ -158,16 +158,3 @@ int BST_FEFO::demSoLoRec(BSTBatchNode* node) const {
 int BST_FEFO::demSoLo() const {
     return soNode;
 }
-
-void BST_FEFO::layDanhSachLoRec(BSTBatchNode* node, LoThuoc* ketQua, int& idx) const {
-    if (node == NULL) return;
-    layDanhSachLoRec(node->left, ketQua, idx);
-    ketQua[idx++] = node->data;
-    layDanhSachLoRec(node->right, ketQua, idx);
-}
-
-int BST_FEFO::layDanhSachLo(LoThuoc* ketQua) const {
-    int idx = 0;
-    layDanhSachLoRec(root, ketQua, idx);
-    return idx;
-}
