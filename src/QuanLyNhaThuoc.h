@@ -99,6 +99,8 @@ private:
     bool thuocCoLo(const Thuoc* th, const string& maLoThuong) const;
 
     // Chèn lô vào BST_FEFO + BST cảnh báo hạn, CHƯA đồng bộ cây phân loại (dùng khi nạp hàng loạt, đồng bộ 1 lần ở cuối)
+    bool banDongDaKiemTra(Thuoc* th, int soLuongQuyDoi, const NgayThang& ngayBan,
+                          const string& maGD, int tonSauBan, double* giaVonOut);
     bool nhapLoKhongDongBo(const string& maThuoc, const LoThuoc& loMoi);
 
     // Controller giữ con trỏ thô nên không cho sao chép

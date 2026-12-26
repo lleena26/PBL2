@@ -87,6 +87,10 @@ double Thuoc::xuatKhoFEFO(int soLuongYeuCauQuyDoi, BSTCanhBaoHan* cayCanhBao, co
         return -1.0; // Không đủ hàng tồn kho để xuất
     }
 
+    return xuatKhoDaKiemTra(soLuongYeuCauQuyDoi, cayCanhBao, ngayBan);
+}
+
+double Thuoc::xuatKhoDaKiemTra(int soLuongYeuCauQuyDoi, BSTCanhBaoHan* cayCanhBao, const NgayThang* ngayBan) {
     double tongGiaVon = 0.0;
     int soLuongConLai = soLuongYeuCauQuyDoi;
 

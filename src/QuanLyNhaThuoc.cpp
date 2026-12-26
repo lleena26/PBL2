@@ -153,6 +153,42 @@ bool QuanLyNhaThuoc::docDanhMucThuocTuFile(const string& tenFile) {
     return true;
 }
 
+// Merge sort ổn định trên con trỏ để giữ thứ tự nhập của các lô trùng hạn.
+using DanhSachLoNap = DynamicArray<const LoThuoc*>;
+
+static void sapTheoHan(DanhSachLoNap& ds, DanhSachLoNap& tam, int dau, int cuoi) {
+    if (cuoi - dau < 2) return;
+    int giua = dau + (cuoi - dau) / 2;
+    sapTheoHan(ds, tam, dau, giua);
+    sapTheoHan(ds, tam, giua, cuoi);
+    if (ds[giua - 1]->getHanSuDung() <= ds[giua]->getHanSuDung()) return;
+    int i = dau, j = giua;
+    for (int k = dau; k < cuoi; ++k) {
+        if (j == cuoi || (i < giua && ds[i]->getHanSuDung() <= ds[j]->getHanSuDung()))
+            tam[k] = ds[i++];
+        else
+            tam[k] = ds[j++];
+    }
+    for (int k = dau; k < cuoi; ++k) ds[k] = tam[k];
+}
+
+// Chèn theo trung vị của các ngày phân biệt. Các lô cùng ngày vẫn đi theo thứ tự tệp.
+template<class Chen>
+static void chenTheoNhomHan(const DanhSachLoNap& ds, Chen chen) {
+    DynamicArray<int> moc;
+    for (int i = 0; i < ds.size(); ++i)
+        if (i == 0 || ds[i-1]->getHanSuDung() < ds[i]->getHanSuDung()) moc.push(i);
+    moc.push(ds.size());
+    auto dungCay = [&](auto& lap, int dau, int cuoi) -> void {
+        if (dau >= cuoi) return;
+        int giua = dau + (cuoi - dau) / 2;
+        for (int i = moc[giua]; i < moc[giua + 1]; ++i) chen(*ds[i]);
+        lap(lap, dau, giua);
+        lap(lap, giua + 1, cuoi);
+    };
+    dungCay(dungCay, 0, moc.size() - 1);
+}
+
 // Đọc danh sách các lô thuốc nhập kho từ file text
 bool QuanLyNhaThuoc::docLoThuocTuFile(const string& tenFile) {
     duongDanLo = tenFile;
@@ -164,6 +200,7 @@ bool QuanLyNhaThuoc::docLoThuocTuFile(const string& tenFile) {
 
     string line;
     int count = 0;
+    DynamicArray<LoThuoc> cacLo;
     int boQuaHetHang = 0;
     while (getline(inFile, line)) {
         line = trimString(line);
@@ -200,13 +237,36 @@ bool QuanLyNhaThuoc::docLoThuocTuFile(const string& tenFile) {
             }
 
             LoThuoc lo(maLo, maThuoc, soLuong, nsx, hsd, giaNhap);
-            nhapLoKhongDongBo(maThuoc, lo);   // cây phân loại đồng bộ 1 lần sau vòng lặp (không còn O(n^2))
+            cacLo.push(lo);
             count++;
         } else {
             ghiNhanDongLoLoi(line);
         }
     }
     inFile.close();
+    // Chỉ lấy địa chỉ sau khi cacLo đã ngừng tăng kích thước.
+    DanhSachLoNap theoHan;
+    for (int i = 0; i < cacLo.size(); ++i) {
+        theoHan.push(&cacLo[i]);
+        maLoSangThuoc.put(chuThuong(cacLo[i].getMaLo()), danhMucThuoc.search(cacLo[i].getMaThuoc()));
+    }
+    DanhSachLoNap tam = theoHan;
+    sapTheoHan(theoHan, tam, 0, theoHan.size());
+    chenTheoNhomHan(theoHan, [&](const LoThuoc& lo) {
+        cayCanhBaoHan.insert(lo.getHanSuDung(), lo.getMaLo());
+    });
+
+    HashMapString<DanhSachLoNap> theoThuoc;
+    for (int i = 0; i < theoHan.size(); ++i) {
+        string ma = theoHan[i]->getMaThuoc();
+        if (!theoThuoc.find(ma)) theoThuoc.put(ma, DanhSachLoNap());
+        theoThuoc.find(ma)->push(theoHan[i]);
+    }
+    for (int i = 0; i < thuTuThuoc.size(); ++i) {
+        Thuoc* th = thuTuThuoc[i];
+        const auto* ds = theoThuoc.find(th->getMaThuoc());
+        if (ds) chenTheoNhomHan(*ds, [th](const LoThuoc& lo) { th->nhapLoMoi(lo); });
+    }
     daNapLoOk = true;
     dongBoTonKhoCayPhanLoai();
     cout << "-> Da nap thanh cong " << count << " lo thuoc tu file: " << tenFile;
@@ -349,7 +409,7 @@ bool QuanLyNhaThuoc::thucHienBanHang(const string& maThuoc, int soLuong, bool la
 
     // Quy đổi số lượng nếu bán theo đơn vị lớn (hộp/thùng...)
     long long quyDoi = laDonViLon ? (long long)soLuong * th->getTyLeQuyDoi() : soLuong;
-    if (quyDoi > 1000000000LL) {
+    if (quyDoi <= 0 || quyDoi > 1000000000LL) {
         cout << "[Lỗi Bán Hàng] Số lượng quá lớn" << endl;
         return false;
     }
@@ -363,9 +423,16 @@ bool QuanLyNhaThuoc::thucHienBanHang(const string& maThuoc, int soLuong, bool la
         return false;
     }
 
-    // Xuất kho FEFO (bỏ qua lô hết hạn): cập nhật tồn kho lô trên cây BST_FEFO,
-    // nếu lô bán hết thì xóa bên BST cảnh báo cận hạn
-    double tongGiaVon = th->xuatKhoFEFO(soLuongQuyDoi, &cayCanhBaoHan, &ngayBan);
+    if (!banDongDaKiemTra(th, soLuongQuyDoi, ngayBan, maGD, tonBanDuoc - soLuongQuyDoi, giaVonOut))
+        return false;
+    cauTrucKho.capNhatTonKho();
+    return true;
+}
+
+bool QuanLyNhaThuoc::banDongDaKiemTra(Thuoc* th, int soLuongQuyDoi, const NgayThang& ngayBan,
+                                       const string& maGD, int tonSauBan, double* giaVonOut) {
+    const string maThuoc = th->getMaThuoc();
+    double tongGiaVon = th->xuatKhoDaKiemTra(soLuongQuyDoi, &cayCanhBaoHan, &ngayBan);
     if (tongGiaVon < 0) {
         return false;
     }
@@ -379,8 +446,8 @@ bool QuanLyNhaThuoc::thucHienBanHang(const string& maThuoc, int soLuong, bool la
     quanLyBaoCao.addGiaoDich(gd);
 
     // Cập nhật lại tồn kho (bán được) trong cây phân loại
-    cauTrucKho.capNhatTonKhoNodeLa(maThuoc, th->tinhTongTonKhoConHan(homNay));
-    cauTrucKho.capNhatTonKho();
+    if (!(ngayBan == homNay)) tonSauBan = th->tinhTongTonKhoConHan(homNay);
+    cauTrucKho.capNhatTonKhoNodeLa(maThuoc, tonSauBan);
     soPhienBan++;
 
     return true;
@@ -422,7 +489,9 @@ KetQuaThanhToan QuanLyNhaThuoc::thanhToanDonHang(const DynamicArray<DongDonHang>
     }
 
     // BƯỚC 1: kiểm tra TOÀN BỘ đơn trước khi động vào kho (gộp số lượng của cùng một thuốc, cả viên lẫn hộp)
-    HashMapString<long long> tongVien;
+    struct TonDon { int conLai; long long can; };
+    HashMapString<TonDon> tonDon;
+    DynamicArray<int> soVien;
     for (int i = 0; i < don.size(); ++i) {
         const DongDonHang& d = don[i];
         const Thuoc* th = danhMucThuoc.search(d.maThuoc);
@@ -435,15 +504,21 @@ KetQuaThanhToan QuanLyNhaThuoc::thanhToanDonHang(const DynamicArray<DongDonHang>
             return kq;
         }
         long long vien = d.laDonViLon ? (long long)d.soLuong * th->getTyLeQuyDoi() : d.soLuong;
-        long long* cur = tongVien.find(d.maThuoc);
-        if (cur != NULL) *cur += vien;
-        else tongVien.put(d.maThuoc, vien);
+        if (vien <= 0 || vien > 1000000000LL) {
+            kq.loi = "Số lượng quy đổi không hợp lệ cho " + d.maThuoc;
+            return kq;
+        }
+        soVien.push((int)vien);
+        if (!tonDon.find(d.maThuoc))
+            tonDon.put(d.maThuoc, TonDon{th->tinhTongTonKhoConHan(homNay), 0});
+        tonDon.find(d.maThuoc)->can += vien;
     }
     for (int i = 0; i < don.size(); ++i) {
-        const Thuoc* th = danhMucThuoc.search(don[i].maThuoc);
-        long long can = *tongVien.find(don[i].maThuoc);
-        int ton = th->tinhTongTonKhoConHan(homNay);
+        const TonDon& muc = *tonDon.find(don[i].maThuoc);
+        long long can = muc.can;
+        int ton = muc.conLai;
         if (can > ton) {
+            const Thuoc* th = danhMucThuoc.search(don[i].maThuoc);
             kq.loi = th->getTenThuoc() + ": đơn cần " + to_string(can) + " " + th->getDonViNho() +
                      " nhưng chỉ bán được " + to_string(ton) + " (không tính lô hết hạn).";
             return kq;
@@ -453,15 +528,18 @@ KetQuaThanhToan QuanLyNhaThuoc::thanhToanDonHang(const DynamicArray<DongDonHang>
     // BƯỚC 2: tất cả đều đủ hàng -> xuất kho FEFO từng dòng, cùng một mã hóa đơn
     string maHD = dinhDangMaHoaDon(maHoaDonKeTiepSo);
     for (int i = 0; i < don.size(); ++i) {
-        double giaVon = 0.0;
-        if (!thucHienBanHang(don[i].maThuoc, don[i].soLuong, don[i].laDonViLon, homNay, maHD, &giaVon)) {
+        Thuoc* th = danhMucThuoc.search(don[i].maThuoc);
+        TonDon& muc = *tonDon.find(don[i].maThuoc);
+        if (!banDongDaKiemTra(th, soVien[i], homNay, maHD, muc.conLai - soVien[i], nullptr)) {
             kq.loi = "Không xuất được thuốc " + don[i].maThuoc + ".";
             break;
         }
+        muc.conLai -= soVien[i];
         kq.soDongDaBan++;
     }
 
     if (kq.soDongDaBan > 0) {
+        cauTrucKho.capNhatTonKho(); // Một lần cho tất cả các dòng đã xuất.
         maHoaDonKeTiepSo++;                  // mã hóa đơn đã dùng, không cấp lại
         kq.maHoaDon = maHD;
         kq.daLuuFile = luuTatCa();           // lothuoc.txt (từ BST) + giaodich.txt (các giao dịch mới)

@@ -138,11 +138,12 @@ LoThuoc BST_FEFO::extractMinConHan(const NgayThang& ngay, bool& timThay) {
 
 int BST_FEFO::tinhTongTonKhoConHanRec(BSTBatchNode* node, const NgayThang& ngay) const {
     if (node == NULL) return 0;
-    int tong = tinhTongTonKhoConHanRec(node->left, ngay) + tinhTongTonKhoConHanRec(node->right, ngay);
-    if (!node->data.daHetHan(ngay)) {
-        tong += node->data.getSoLuongTon();
-    }
-    return tong;
+    // Mọi lô bên trái đều hết hạn nếu chính nút này đã hết hạn.
+    if (node->data.daHetHan(ngay))
+        return tinhTongTonKhoConHanRec(node->right, ngay);
+    return node->data.getSoLuongTon()
+        + tinhTongTonKhoConHanRec(node->left, ngay)
+        + tinhTongTonKhoConHanRec(node->right, ngay);
 }
 
 int BST_FEFO::tinhTongTonKhoConHan(const NgayThang& ngay) const {

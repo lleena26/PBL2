@@ -14,6 +14,10 @@ class BSTCanhBaoHan; // Khai báo trước con trỏ cây cảnh báo hạn
 
 class Thuoc {
 private:
+    friend class QuanLyNhaThuoc;
+    // Chỉ dùng sau khi đã kiểm tra tồn cho toàn bộ yêu cầu.
+    double xuatKhoDaKiemTra(int soLuongYeuCauQuyDoi, BSTCanhBaoHan* cayCanhBao, const NgayThang* ngayBan);
+
     string maThuoc;
     string tenThuoc;
     string phanLoai;
