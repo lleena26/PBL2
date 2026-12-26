@@ -8,7 +8,7 @@ Cần Clang và Homebrew. Nếu chưa có Clang, chạy `xcode-select --install`
 
 ```bash
 mkdir -p build
-clang++ -std=c++17 -Isrc -Ictdl -I"$(brew --prefix)/include" src/*.cpp ctdl/*.cpp -L"$(brew --prefix)/lib" -lraylib -o build/nha_thuoc_gui && ./build/nha_thuoc_gui
+clang++ -std=c++17 -Isrc -Ictdl -I"$(brew --prefix)/include" src/*.cpp gui/*.cpp ctdl/*.cpp -L"$(brew --prefix)/lib" -lraylib -o build/nha_thuoc_gui && ./build/nha_thuoc_gui
 ```
 
 Lần sau chạy `./build/nha_thuoc_gui`. Giữ hai tệp font ở thư mục gốc để hiển thị tiếng Việt. Ứng dụng đọc và ghi trực tiếp trong `data/`. Hãy sao lưu thư mục này trước khi thử bán hàng hoặc đổi giá.
@@ -25,5 +25,13 @@ clang++ -std=c++17 -Isrc -Ictdl main.cpp src/{GiaoDich,LoThuoc,NgayThang,QuanLyN
 ## Tài liệu và thực nghiệm
 
 - `BaoCao/` chứa báo cáo Word và PDF.
-- `src/` chứa các lớp nghiệp vụ và giao diện. `ctdl/` chứa các cấu trúc dữ liệu tự cài đặt.
+- `src/` chứa các lớp nghiệp vụ. `gui/` chứa giao diện Raylib. `ctdl/` chứa các cấu trúc dữ liệu tự cài đặt.
 - `ThucNghiem_PBL2/tra_cuu.cpp` có lệnh biên dịch ở đầu tệp. `ketqua.csv` lưu kết quả đo gốc.
+
+## Tổ chức giao diện
+
+- `gui/main_gui.cpp` khởi động Raylib và điều phối các trang. `CuaSo.h` khai báo dữ liệu cần giữ khi chuyển trang.
+- `TrangKho.cpp`, `TrangBanHang.cpp`, `TrangCanhBao.cpp` và `TrangBaoCao.cpp` xử lý từng màn hình.
+- `HopThoaiNhapKho.cpp` xử lý nhập lô, đọc tệp TXT, thêm thuốc và sửa giá.
+- `GiaoDienChung.cpp` cung cấp hàm vẽ, ô nhập, thanh cuộn và định dạng. `BoGoTiengViet.cpp` xử lý Telex.
+- `BoNhoDem.cpp` cập nhật dữ liệu hiển thị khi phiên bản dữ liệu, ngày hoặc bộ lọc thay đổi.
