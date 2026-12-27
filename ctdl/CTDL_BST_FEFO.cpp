@@ -123,9 +123,14 @@ BSTBatchNode* BST_FEFO::extractMinConHanRec(BSTBatchNode* node, const NgayThang&
     // Nhánh trái không có lô còn hạn -> node này là lô còn hạn sớm nhất
     out = node->data;
     timThay = true;
-    BSTBatchNode* rightChild = node->right;
+    // Nhánh trái vẫn có thể chứa các lô hết hạn cần giữ trong kho.
+    if (node->left && node->right) {
+        node->right = extractMinRec(node->right, node->data);
+        return node;
+    }
+    BSTBatchNode* child = node->left ? node->left : node->right;
     delete node;
-    return rightChild;
+    return child;
 }
 
 LoThuoc BST_FEFO::extractMinConHan(const NgayThang& ngay, bool& timThay) {
