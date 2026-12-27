@@ -1,4 +1,5 @@
 #include "CuaSo.h"
+#include <rlgl.h>
 #include "HopThoaiNhapKho.h"
 
 int main() {
@@ -9,8 +10,13 @@ int main() {
 }
 
 void CuaSo::chay() {
-    SetConfigFlags(FLAG_WINDOW_HIGHDPI | FLAG_MSAA_4X_HINT);
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_HIGHDPI | FLAG_MSAA_4X_HINT);
     InitWindow(screenWidth, screenHeight, "PBL Pharmacity - Quản Lý Nhà Thuốc GPP");
+    SetWindowMinSize(670, 390);
+    // Trên Mac giữ thanh tiêu đề để nút xanh điều khiển toàn màn hình của macOS.
+#ifndef __APPLE__
+    ToggleBorderlessWindowed();
+#endif
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);   // Esc chỉ dùng để xóa ô tìm kiếm / đóng hộp thoại, không được làm thoát ứng dụng
 
@@ -57,8 +63,21 @@ void CuaSo::chay() {
         // Chỉ truy vấn lại controller khi dữ liệu hoặc bộ lọc đổi
         LamMoiBoNhoDem(boNho, app, nhomLoc, tuKhoaTimKiem, namBaoCao, thangBaoCao, tuKhoaKho);
 
+        // Dùng cùng hệ tọa độ logic cho camera và chuột, kể cả trên màn hình Retina.
+        const int w = GetScreenWidth(), h = GetScreenHeight();
+        const float tiLe = min(max(w, 1) / float(screenWidth), max(h, 1) / float(screenHeight));
+        const int x = int((w - screenWidth * tiLe) / 2);
+        const int y = int((h - screenHeight * tiLe) / 2);
+        SetMouseOffset(-x, -y);
+        SetMouseScale(1 / tiLe, 1 / tiLe);
+
         BeginDrawing();
-        ClearBackground(PMC_BG);
+        ClearBackground(Color{19, 35, 55, 255});
+        // Giữ phép biến đổi HiDPI do BeginDrawing thiết lập trên màn hình Retina.
+        rlPushMatrix();
+        rlTranslatef(float(x), float(y), 0);
+        rlScalef(tiLe, tiLe, 1);
+        DrawRectangle(0, 0, screenWidth, screenHeight, PMC_BG);
 
         XuLyKeoThaFile(app, trang);           // kéo-thả file .txt vào cửa sổ để nhập hàng loạt
         g_khoaNenUI = DangMoNhapKho();                // hộp thoại mở: chặn thao tác lên màn hình phía sau
@@ -108,10 +127,21 @@ void CuaSo::chay() {
         string infoFooter = "PBL Pharmacity - Hệ Thống Quản Lý Nhà Thuốc GPP (PBL2)";
         VeChu(infoFooter.c_str(), 25, screenHeight - 17, 11, PMC_TEXT_MUTED);
 
+#ifndef __APPLE__
+        const bool toanManHinh = IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE);
+        bool doiCheDo = VeNut({screenWidth - 180, screenHeight - 22, 160, 20},
+            toanManHinh ? "Thu về cửa sổ (F11)" : "Toàn màn hình (F11)",
+            Color{228, 236, 246, 255}, PMC_BLUE_DARK, 12, true);
+
+#endif
         VeHopThoaiNhapKho(app, maThuocChon, thongBao);
         g_khoaNenUI = false;
 
+        rlPopMatrix();
         EndDrawing();
+#ifndef __APPLE__
+        if (doiCheDo || IsKeyPressed(KEY_F11)) ToggleBorderlessWindowed();
+#endif
     }
 
     if (g_fontMain.texture.id != GetFontDefault().texture.id) UnloadFont(g_fontMain);

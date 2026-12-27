@@ -11,6 +11,8 @@ mkdir -p build
 clang++ -std=c++17 -Isrc -Ictdl -I"$(brew --prefix)/include" src/*.cpp gui/*.cpp ctdl/*.cpp -L"$(brew --prefix)/lib" -lraylib -o build/nha_thuoc_gui && ./build/nha_thuoc_gui
 ```
 
+Trên macOS, ứng dụng mở ở dạng cửa sổ. Bấm nút xanh ở góc trên trái để vào toàn màn hình. Để thoát, đưa chuột lên sát mép trên, đợi thanh tiêu đề hiện ra rồi bấm lại nút xanh. Trên các hệ điều hành khác, dùng **F11** hoặc nút ở góc dưới bên phải. Giao diện giữ nguyên tỷ lệ nên có thể có viền trống hai bên hoặc trên dưới.
+
 Lần sau chạy `./build/nha_thuoc_gui`. Giữ hai tệp font ở thư mục gốc để hiển thị tiếng Việt. Ứng dụng đọc và ghi trực tiếp trong `data/`. Hãy sao lưu thư mục này trước khi thử bán hàng hoặc đổi giá.
 
 ## Chạy bản Console
